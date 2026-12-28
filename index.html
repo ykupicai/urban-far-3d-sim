@@ -356,6 +356,7 @@
             <button onclick="ctrlL1.setCam(-0.85, 0.58, 360)">東南角</button>
             <button onclick="ctrlL1.setCam(2.3, 0.58, 360)">西北角</button>
             <button onclick="ctrlL1.setCam(0.0, 1.48, 380)">正上方</button>
+            <button id="skin-l1" class="on" onclick="ctrlL1.toggleSkin()">外觀貼皮</button>
             <button id="xray-l1" onclick="ctrlL1.toggleXray()">透視地面</button>
           </div>
         </div>
@@ -425,6 +426,7 @@
             <button onclick="ctrlL2.setCam(-0.85, 0.58, 375)">東南角</button>
             <button onclick="ctrlL2.setCam(2.3, 0.58, 375)">西北角</button>
             <button onclick="ctrlL2.setCam(0.0, 1.48, 390)">正上方</button>
+            <button id="skin-l2" class="on" onclick="ctrlL2.toggleSkin()">外觀貼皮</button>
             <button id="xray-l2" onclick="ctrlL2.toggleXray()">透視地面</button>
           </div>
         </div>
@@ -688,6 +690,8 @@ class City3DViewer {
     this.titleEl = document.getElementById(opts.titleId);
     this.legendEl = document.getElementById(opts.legendId);
     this.xrayBtn = document.getElementById(opts.xrayBtnId);
+    this.skinBtn = document.getElementById(opts.skinBtnId);
+    this.skinEnabled = true;
     this.trfHudEl = document.getElementById(opts.trfHudId);
     this.carTime = 0;
     this.caseBtnSel = opts.caseBtnSel;
@@ -720,29 +724,146 @@ class City3DViewer {
     this.gl = gl;
     if (!gl) return;
 
-    // Building shader (lit diffuse + ambient + alpha)
+    // Building shader with procedural architectural facade skin (windows, floor slabs, balconies, parapet)
     const vsBld = `
       attribute vec3 aPos;
       attribute vec3 aNorm;
       attribute vec3 aCol;
+      attribute vec4 aMeta; // (uHorizMeters, yHeightMeters, totalHeightMeters, roleCode: 0=ctx, 1=cluster, 2=target)
       uniform mat4 uMVP;
       varying vec3 vCol;
       varying vec3 vNorm;
+      varying vec4 vMeta;
+      varying vec3 vWorldPos;
       void main() {
         gl_Position = uMVP * vec4(aPos, 1.0);
         vCol = aCol;
         vNorm = aNorm;
+        vMeta = aMeta;
+        vWorldPos = aPos;
       }`;
     const fsBld = `
       precision mediump float;
       varying vec3 vCol;
       varying vec3 vNorm;
+      varying vec4 vMeta;
+      varying vec3 vWorldPos;
       uniform float uAlpha;
+      uniform float uUseSkin;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
       void main() {
-        vec3 lightDir = normalize(vec3(0.45, 0.82, 0.35));
-        float diff = max(dot(normalize(vNorm), lightDir), 0.0);
+        vec3 n = normalize(vNorm);
+        vec3 lightDir = normalize(vec3(0.48, 0.80, 0.36));
+        float diff = max(dot(n, lightDir), 0.0);
         float shade = 0.48 + 0.52 * diff;
-        gl_FragColor = vec4(vCol * shade, uAlpha);
+
+        if (uUseSkin < 0.5) {
+          gl_FragColor = vec4(vCol * shade, uAlpha);
+          return;
+        }
+
+        float role = vMeta.w;
+        float hTot = max(3.0, vMeta.z);
+        bool isRoof = n.y > 0.65;
+
+        if (isRoof) {
+          // Architectural roof with subtle parapet rim & mechanical core grid
+          vec2 g = abs(fract(vWorldPos.xz * 0.14) - 0.5);
+          float gridLine = smoothstep(0.45, 0.49, max(g.x, g.y));
+          vec3 roofBase = role > 1.5 ? vec3(0.84, 0.78, 0.68) : (role > 0.5 ? vec3(0.62, 0.74, 0.84) : vec3(0.36, 0.42, 0.50));
+          vec3 roofCol = mix(roofBase, roofBase * 0.78, gridLine * 0.45);
+          // Subtle warm rim glow on target building roof so it stays an instant landmark
+          if (role > 1.5) roofCol = mix(roofCol, vec3(1.0, 0.82, 0.30), 0.28);
+          gl_FragColor = vec4(roofCol * (0.72 + 0.28 * diff), uAlpha);
+          return;
+        }
+
+        // Wall facade coordinates in real meters
+        float u = vMeta.x;
+        float y = vMeta.y;
+        float floorH = role > 0.5 ? 3.3 : 3.0;
+        float bayW   = role > 1.5 ? 3.2 : (role > 0.5 ? 3.0 : 2.8);
+
+        float flIdx = floor(y / floorH);
+        float bayIdx = floor(u / bayW);
+        float fy = fract(y / floorH);
+        float fx = fract(u / bayW);
+        float rnd = hash21(vec2(bayIdx + floor(vWorldPos.x * 0.1), flIdx + floor(vWorldPos.z * 0.1)));
+
+        vec3 wallCol;
+        if (role > 1.5) {
+          // TARGET TOWER: Contemporary Taipei high-rise (champagne stone spandrels + deep glass curtain + balcony shadow + warm lit units)
+          vec3 stone = vec3(0.92, 0.85, 0.72);
+          vec3 accentBand = vec3(0.96, 0.52, 0.18); // Subtle warm terracotta-gold architectural trim
+          vec3 glassDark = vec3(0.14, 0.24, 0.36);
+          vec3 glassRefl = vec3(0.38, 0.56, 0.72);
+          vec3 warmLit   = vec3(1.00, 0.84, 0.46);
+
+          bool isLobby = y < 4.2;
+          bool isTopCrown = (hTot - y) < 2.2;
+          bool isSlab = fy < 0.24 || fy > 0.90;
+          bool isMullion = fx < 0.12 || fx > 0.88;
+
+          if (isTopCrown) {
+            wallCol = mix(stone * 0.82, accentBand, 0.55);
+          } else if (isLobby) {
+            bool isPillar = fx < 0.20 || fx > 0.80;
+            wallCol = isPillar ? stone * 0.78 : mix(glassDark, warmLit, 0.42);
+          } else if (isSlab) {
+            // Horizontal slab + balcony railing shadow line
+            wallCol = fy < 0.11 ? stone * 0.72 : stone;
+            if (mod(flIdx, 3.0) < 0.5 && fy > 0.16 && fy < 0.24) wallCol = accentBand;
+          } else if (isMullion) {
+            wallCol = vec3(0.24, 0.27, 0.32);
+          } else {
+            // Reflective glass window with sky gradient + occasional warm interior light
+            float skyG = smoothstep(0.24, 0.90, fy);
+            vec3 glass = mix(glassDark, glassRefl, skyG * 0.72);
+            if (rnd > 0.70) glass = mix(glass, warmLit, 0.65);
+            wallCol = glass;
+          }
+        } else if (role > 0.5) {
+          // LEVEL 2 RENEWAL CLUSTER: Crisp modern silver-blue glass residential towers
+          vec3 concrete = vec3(0.76, 0.83, 0.90);
+          vec3 glassBlue = vec3(0.16, 0.34, 0.52);
+          vec3 glassHi   = vec3(0.40, 0.68, 0.88);
+          vec3 warmLit   = vec3(0.98, 0.86, 0.54);
+
+          bool isSlab = fy < 0.26 || fy > 0.92;
+          bool isMullion = fx < 0.13 || fx > 0.87;
+          if ((hTot - y) < 1.6) {
+            wallCol = vec3(0.26, 0.58, 0.84);
+          } else if (isSlab) {
+            wallCol = fy < 0.12 ? concrete * 0.78 : concrete;
+          } else if (isMullion) {
+            wallCol = concrete * 0.72;
+          } else {
+            vec3 g = mix(glassBlue, glassHi, smoothstep(0.26, 0.92, fy) * 0.65);
+            if (rnd > 0.76) g = mix(g, warmLit, 0.52);
+            wallCol = g;
+          }
+        } else {
+          // CONTEXT WALK-UPS: Muted Taiwanese 4-5F tiled apartments (low contrast so target pops)
+          vec3 plaster = mix(vec3(0.35, 0.40, 0.48), vec3(0.42, 0.44, 0.48), hash21(vec2(floor(vWorldPos.x * 0.08), floor(vWorldPos.z * 0.08))));
+          bool isWin = (fy > 0.34 && fy < 0.78) && (fx > 0.22 && fx < 0.78);
+          if (isWin) {
+            vec3 wCol = vec3(0.14, 0.19, 0.26);
+            if (rnd > 0.86) wCol = vec3(0.68, 0.60, 0.38);
+            wallCol = wCol;
+          } else {
+            wallCol = fy < 0.10 ? plaster * 0.84 : plaster;
+          }
+        }
+
+        // Ground ambient occlusion darkening near street level
+        float ao = smoothstep(0.0, 4.0, y) * 0.16 + 0.84;
+        gl_FragColor = vec4(wallCol * shade * ao, uAlpha);
       }`;
 
     // Ground heatmap textured quad shader
@@ -861,37 +982,40 @@ class City3DViewer {
         wc = [0.27, 0.36, 0.48]; rc = [0.39, 0.49, 0.62];
       }
 
-      // Walls: map (x, z_north) -> (x, y, -z_north)
+      const roleCode = b.r === 2 ? 2.0 : ((b.r === 1 && showClusterColor) ? 1.0 : 0.0);
+      // Walls: map (x, z_north) -> (x, y, -z_north) with cumulative horizontal meters uAcc
       const p = b.p;
       const n = p.length;
+      let uAcc = 0.0;
       for (let i = 0; i < n; i++) {
         const a = p[i], c = p[(i + 1) % n];
         const x0 = a[0], z0 = -a[1], x1 = c[0], z1 = -c[1];
         const ex = x1 - x0, ez = z1 - z0;
         const len = Math.hypot(ex, ez) || 1;
         const nx = ez / len, nz = -ex / len;
-        // 2 triangles
+        const u0 = uAcc, u1 = uAcc + len;
+        uAcc = u1;
         verts.push(
-          x0, 0.3, z0, nx, 0, nz, wc[0], wc[1], wc[2],
-          x1, 0.3, z1, nx, 0, nz, wc[0], wc[1], wc[2],
-          x1, h,   z1, nx, 0, nz, wc[0], wc[1], wc[2],
-          x0, 0.3, z0, nx, 0, nz, wc[0], wc[1], wc[2],
-          x1, h,   z1, nx, 0, nz, wc[0], wc[1], wc[2],
-          x0, h,   z0, nx, 0, nz, wc[0], wc[1], wc[2]
+          x0, 0.3, z0, nx, 0, nz, wc[0], wc[1], wc[2], u0, 0.3, h, roleCode,
+          x1, 0.3, z1, nx, 0, nz, wc[0], wc[1], wc[2], u1, 0.3, h, roleCode,
+          x1, h,   z1, nx, 0, nz, wc[0], wc[1], wc[2], u1, h,   h, roleCode,
+          x0, 0.3, z0, nx, 0, nz, wc[0], wc[1], wc[2], u0, 0.3, h, roleCode,
+          x1, h,   z1, nx, 0, nz, wc[0], wc[1], wc[2], u1, h,   h, roleCode,
+          x0, h,   z0, nx, 0, nz, wc[0], wc[1], wc[2], u0, h,   h, roleCode
         );
       }
       // Roof triangles
       const t = b.t;
       for (let i = 0; i < t.length; i += 6) {
         verts.push(
-          t[i],     h, -t[i + 1], 0, 1, 0, rc[0], rc[1], rc[2],
-          t[i + 2], h, -t[i + 3], 0, 1, 0, rc[0], rc[1], rc[2],
-          t[i + 4], h, -t[i + 5], 0, 1, 0, rc[0], rc[1], rc[2]
+          t[i],     h, -t[i + 1], 0, 1, 0, rc[0], rc[1], rc[2], 0, h, h, roleCode,
+          t[i + 2], h, -t[i + 3], 0, 1, 0, rc[0], rc[1], rc[2], 0, h, h, roleCode,
+          t[i + 4], h, -t[i + 5], 0, 1, 0, rc[0], rc[1], rc[2], 0, h, h, roleCode
         );
       }
     }
 
-    this.bldVertCount = verts.length / 9;
+    this.bldVertCount = verts.length / 13;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bldBuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
   }
@@ -935,6 +1059,10 @@ class City3DViewer {
   toggleXray() {
     this.xray = !this.xray;
     this.xrayBtn.classList.toggle('on', this.xray);
+  }
+  toggleSkin() {
+    this.skinEnabled = !this.skinEnabled;
+    if (this.skinBtn) this.skinBtn.classList.toggle('on', this.skinEnabled);
   }
 
   updateUI() {
@@ -1082,13 +1210,16 @@ class City3DViewer {
       gl.depthMask(true);
       gl.uniform1f(gl.getUniformLocation(this.progBld, 'uAlpha'), 1.0);
     }
+    gl.uniform1f(gl.getUniformLocation(this.progBld, 'uUseSkin'), this.skinEnabled ? 1.0 : 0.0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bldBuf);
     const bPos = gl.getAttribLocation(this.progBld, 'aPos');
     const bNorm = gl.getAttribLocation(this.progBld, 'aNorm');
     const bCol = gl.getAttribLocation(this.progBld, 'aCol');
-    gl.enableVertexAttribArray(bPos);  gl.vertexAttribPointer(bPos,  3, gl.FLOAT, false, 36, 0);
-    gl.enableVertexAttribArray(bNorm); gl.vertexAttribPointer(bNorm, 3, gl.FLOAT, false, 36, 12);
-    gl.enableVertexAttribArray(bCol);  gl.vertexAttribPointer(bCol,  3, gl.FLOAT, false, 36, 24);
+    const bMeta = gl.getAttribLocation(this.progBld, 'aMeta');
+    gl.enableVertexAttribArray(bPos);  gl.vertexAttribPointer(bPos,  3, gl.FLOAT, false, 52, 0);
+    gl.enableVertexAttribArray(bNorm); gl.vertexAttribPointer(bNorm, 3, gl.FLOAT, false, 52, 12);
+    gl.enableVertexAttribArray(bCol);  gl.vertexAttribPointer(bCol,  3, gl.FLOAT, false, 52, 24);
+    gl.enableVertexAttribArray(bMeta); gl.vertexAttribPointer(bMeta, 4, gl.FLOAT, false, 52, 36);
     gl.drawArrays(gl.TRIANGLES, 0, this.bldVertCount);
     gl.depthMask(true);
 
@@ -1151,12 +1282,12 @@ class City3DViewer {
 }
 
 const ctrlL1 = new City3DViewer({
-  canvasId: 'canvas-l1', labelId: 'labels-l1', titleId: 'title-l1', legendId: 'legend-l1', xrayBtnId: 'xray-l1', trfHudId: 'trf-hud-l1',
+  canvasId: 'canvas-l1', labelId: 'labels-l1', titleId: 'title-l1', legendId: 'legend-l1', xrayBtnId: 'xray-l1', skinBtnId: 'skin-l1', trfHudId: 'trf-hud-l1',
   caseBtnSel: '#l1-case-btns .tab-btn', tierBtnSel: '#l1-tier-btns .tab-btn', metricBtnSel: '#l1-metric-btns .tab-btn',
   level: 1, defaultTier: 2
 });
 const ctrlL2 = new City3DViewer({
-  canvasId: 'canvas-l2', labelId: 'labels-l2', titleId: 'title-l2', legendId: 'legend-l2', xrayBtnId: 'xray-l2', trfHudId: 'trf-hud-l2',
+  canvasId: 'canvas-l2', labelId: 'labels-l2', titleId: 'title-l2', legendId: 'legend-l2', xrayBtnId: 'xray-l2', skinBtnId: 'skin-l2', trfHudId: 'trf-hud-l2',
   caseBtnSel: '#l2-case-btns .tab-btn', tierBtnSel: '#l2-tier-btns .tab-btn', metricBtnSel: '#l2-metric-btns .tab-btn',
   level: 2, defaultTier: 4
 });
