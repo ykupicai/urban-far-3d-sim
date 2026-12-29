@@ -388,7 +388,7 @@
           <div class="legend-bar" id="legend-l1">
             <span>陰暗 0 hr</span><div class="grad-sol"></div><span>充足 6.5 hr</span>
           </div>
-          <div class="stage-hint">框線：<span style='color:#fb923c'>■住三</span> <span style='color:#fde047'>■住二</span> <span style='color:#f87171'>■商區</span> <span style='color:#4ade80'>■公園</span> <span style='color:#38bdf8'>■學校</span>｜拖曳 360° 旋轉</div>
+          <div class="stage-hint">黑線＝土地使用分區外框｜再點一次分析鈕可關閉熱圖｜拖曳 360° 旋轉</div>
         </div>
       </div>
 
@@ -460,7 +460,7 @@
           <div class="legend-bar" id="legend-l2">
             <span>陰暗 0 hr</span><div class="grad-sol"></div><span>充足 6.5 hr</span>
           </div>
-          <div class="stage-hint">框線：<span style='color:#fb923c'>■住三</span> <span style='color:#fde047'>■住二</span> <span style='color:#f87171'>■商區</span> <span style='color:#4ade80'>■公園</span> <span style='color:#38bdf8'>■學校</span>｜水藍＝蓋高 4 塊街廓</div>
+          <div class="stage-hint">黑線＝土地使用分區外框｜再點一次分析鈕可關閉熱圖｜水藍＝蓋高 4 塊街廓</div>
         </div>
       </div>
 
@@ -871,15 +871,18 @@ class City3DViewer {
       uniform sampler2D uTex;
       uniform sampler2D uMapTex;
       uniform float uShowMap;
+      uniform float uShowHeat;
       void main() {
-        vec4 heat = texture2D(uTex, vUV);
+        vec3 baseCol = uShowHeat > 0.5
+          ? texture2D(uTex, vUV).rgb
+          : (uShowMap > 0.5 ? vec3(0.84, 0.87, 0.91) : vec3(0.11, 0.15, 0.23));
         if (uShowMap < 0.5) {
-          gl_FragColor = heat;
+          gl_FragColor = vec4(baseCol, 1.0);
           return;
         }
         // Official Taiwan NLSC EMAP2 transparent overlay (RGBA: roads & Chinese road names on alpha=0 background)
         vec4 m = texture2D(uMapTex, vec2(vUV.x, 1.0 - vUV.y));
-        vec3 outCol = mix(heat.rgb, m.rgb, m.a * 0.90);
+        vec3 outCol = mix(baseCol, m.rgb, m.a * 0.92);
         gl_FragColor = vec4(outCol, 1.0);
       }`;
 
@@ -950,7 +953,7 @@ class City3DViewer {
       precision mediump float;
       varying vec3 vCol;
       void main() {
-        gl_FragColor = vec4(vCol, 0.92);
+        gl_FragColor = vec4(0.04, 0.06, 0.10, 0.94);
       }`;
     this.progZone = this.compileProg(vsZone, fsZone);
     this.zoneBuf = gl.createBuffer();
@@ -1003,6 +1006,7 @@ class City3DViewer {
   }
 
   uploadGroundTex() {
+    if (this.metric === 'none') return;
     const gl = this.gl;
     const sc = SCENES[this.caseKey];
     const res = this.metric === 'sol' ? sc.solRes : (this.metric === 'wnd' ? sc.wndRes : sc.trfRes);
@@ -1082,7 +1086,7 @@ class City3DViewer {
     const gl = this.gl;
     const rings = (ZONING_DATA && ZONING_DATA[this.caseKey]) ? ZONING_DATA[this.caseKey] : [];
     const verts = [];
-    const halfW = 1.25; // 2.5m crisp glowing zoning boundary ribbon
+    const halfW = 1.05; // 2.5m crisp glowing zoning boundary ribbon
     const y = 0.95;
     for (let ri = 0; ri < rings.length; ri++) {
       const r = rings[ri];
@@ -1138,7 +1142,7 @@ class City3DViewer {
     this.updateUI();
   }
   setMetric(m) {
-    this.metric = m;
+    this.metric = (this.metric === m) ? 'none' : m;
     this.uploadGroundTex();
     this.updateUI();
   }
@@ -1173,7 +1177,7 @@ class City3DViewer {
     const tNames = this.caseKey === 'c2'
       ? ['法定 225%（約 7 樓）', '不含海砂 426%（約 12 樓）', '實際蓋好 536%（15 樓）', '旁邊 4 塊蓋到 450%（均 10 樓）', '旁邊 4 塊比照 536%（均 12 樓）']
       : ['法定 225%（約 12 樓）', '不含海砂 395%（約 20 樓）', '實際蓋好 465%（24 樓）', '旁邊 4 塊蓋到 450%（均 13 樓）', '旁邊 4 塊比照 465%（均 14 樓）'];
-    const mName = this.metric === 'sol' ? '冬天陽光時數' : (this.metric === 'wnd' ? '冬天吹風強度' : '下班尖峰車流');
+    const mName = this.metric === 'none' ? '已關閉分析（純底圖）' : (this.metric === 'sol' ? '冬天陽光時數' : (this.metric === 'wnd' ? '冬天吹風強度' : '下班尖峰車流'));
     this.titleEl.textContent = `${cName}｜${tNames[this.tierIdx]}｜地面顯示：${mName}`;
 
     this.legendEl.innerHTML = this.metric === 'sol'
@@ -1284,6 +1288,7 @@ class City3DViewer {
     gl.bindTexture(gl.TEXTURE_2D, this.mapTextures[this.caseKey]);
     gl.uniform1i(gl.getUniformLocation(this.progGnd, 'uMapTex'), 2);
     gl.uniform1f(gl.getUniformLocation(this.progGnd, 'uShowMap'), this.mapEnabled ? 1.0 : 0.0);
+    gl.uniform1f(gl.getUniformLocation(this.progGnd, 'uShowHeat'), this.metric !== 'none' ? 1.0 : 0.0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.gndBuf);
     const gPos = gl.getAttribLocation(this.progGnd, 'aPos');
     const gUV = gl.getAttribLocation(this.progGnd, 'aUV');
