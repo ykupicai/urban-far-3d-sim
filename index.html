@@ -1440,8 +1440,8 @@ class City3DViewer {
     gl.drawArrays(gl.TRIANGLES, 0, this.bldVertCount);
     gl.depthMask(true);
 
-    // 2.5 Draw Animated 3D Traffic Particles when in Traffic mode
-    if (this.metric === 'trf') {
+    // 2.5 Animated 3D Traffic Particles disabled (keep clean road heatmap + NLSC arrows + traffic HUD)
+    if (false && this.metric === 'trf') {
       const sc = SCENES[this.caseKey];
       const st = sc.trfStats[this.tierIdx];
       const roads = sc.roads || [];
