@@ -684,44 +684,44 @@
   <!-- METHODS & WORKFLOW -->
   <section id="methods">
     <div class="sec-head">
-      <h2>研究方法與三種分析流程（日照 × 風環境 × 交通）</h2>
-      <div class="sub">所有模擬皆採官方統計、實測感測器與正式工程規範（零經驗猜測係數），並以 1,000m × 1,000m 全域 3D 尺度呈現</div>
+      <h2>怎麼算出來的？三種分析的簡單流程說明</h2>
+      <div class="sub">所有數字都直接用政府公開統計與實測資料計算（不靠猜測、不幫開發案偷打折），並統一放在 1,000 公尺見方的 3D 街區裡檢視</div>
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
       <div class="panel" style="margin-bottom:0;border-top:3px solid #f59e0b;">
-        <h3 style="margin:0 0 8px;color:#fbbf24;font-size:1.12rem;">☀️ 一、日照分析（冬至逐時陰影模擬）</h3>
-        <div style="font-size:0.84rem;color:#94a3b8;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
-          <strong style="color:#e2e8f0;">分析流程：</strong>NLSC 全臺北 3D 建物 (1,000m) → NOAA 冬至太陽軌跡 (08:00–16:00) → 逐格射線遮蔽運算 (10m 網格) → 統計新增陰影面積與日照時數損失
+        <h3 style="margin:0 0 8px;color:#fbbf24;font-size:1.12rem;">☀️ 一、冬天陽光怎麼算？</h3>
+        <div style="font-size:0.86rem;color:#cbd5e1;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
+          <strong style="color:#fff;">簡單流程：</strong>載入周邊真實 3D 房子 → 模擬冬天太陽從早到晚的角度 → 檢查地面每一格會不會被高樓擋住 → 算出多了多少陰影面積
         </div>
-        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.7;">
-          <li><strong>最嚴苛檢核日</strong>：依美國 NOAA 天文公式計算臺北（北緯 25.12°）<strong>冬至（12/21）</strong>最低太陽仰角，反映全年最長陰影。</li>
-          <li><strong>實測 3D 建物</strong>：採用內政部國土測繪中心（NLSC）實測建物輪廓與樓高，並納入外圍 620m 遮蔽物，避免邊界截斷。</li>
-          <li><strong>產出指標</strong>：全區 1,000m×1,000m 地面日照時數熱圖、新增遮蔽面積（坪／m²）與最多少曬時數。</li>
+        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.75;">
+          <li><strong>挑陽光最斜的那一天</strong>：用臺北<strong>冬至（12/21）</strong>早上 8 點到下午 4 點的太陽高度來算（一年中影子拉得最長的一天）。</li>
+          <li><strong>房子高度都是真的</strong>：直接用內政部國土測繪中心（NLSC）實測的 3D 建物高度，連外圍 600 公尺內的鄰房遮擋都一起算進去。</li>
+          <li><strong>看得到哪裡變暗</strong>：最後把都更前後對比，直接標出哪裡多了多少坪陰影、鄰居一天最多少曬幾小時太陽。</li>
         </ul>
       </div>
 
       <div class="panel" style="margin-bottom:0;border-top:3px solid #38bdf8;">
-        <h3 style="margin:0 0 8px;color:#38bdf8;font-size:1.12rem;">💨 二、風環境分析（OpenFOAM 正式 CFD）</h3>
-        <div style="font-size:0.84rem;color:#94a3b8;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
-          <strong style="color:#e2e8f0;">分析流程：</strong>3D 建物群水密幾何 → OpenFOAM 計算流體力學 (AIJ 5H/15H 計算域・四主風向) → 結合氣象署臺北站歷年風玫瑰 → 換算行人高度 1.5m Lawson 舒適度
+        <h3 style="margin:0 0 8px;color:#38bdf8;font-size:1.12rem;">💨 二、路人吹風感受怎麼算？</h3>
+        <div style="font-size:0.86rem;color:#cbd5e1;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
+          <strong style="color:#fff;">簡單流程：</strong>把 3D 建築群放進電腦虛擬風洞 → 照臺北歷年真實風向吹風 → 測量行人高度（1.5 公尺）的風速變化
         </div>
-        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.7;">
-          <li><strong>正式審議規範</strong>：採日本建築學會（AIJ 2008）風洞標準，設定上游 5H／下游 15H 完整計算域，實算東、東北東、南、西四個主導風向。</li>
-          <li><strong>在地氣象校準</strong>：結合中央氣象署臺北站（466920）歷年觀測風速機率分布，評估全年行人高度（1.5m）體感舒適度（Lawson A–E 級）。</li>
-          <li><strong>產出指標</strong>：核心 300m×300m 高解析行人風速比熱圖、無風區（&lt;1 m/s）佔比與巷口／河道局部陣風增幅。</li>
+        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.75;">
+          <li><strong>比照正式風洞規範</strong>：用開源流體力學軟體（OpenFOAM）模擬臺北最常吹的東風、東北東風、南風、西風四個方向，看風撞到大樓後怎麼往下切或鑽進巷口。</li>
+          <li><strong>對齊臺北真實天氣</strong>：結合氣象署臺北站歷年實際風速紀錄，換算成一般人在地面走路的舒適度感受。</li>
+          <li><strong>同時看「悶熱」與「陣風」</strong>：不只看會不會吹出危險強風，也檢查房子整片蓋高後，巷子裡是不是變悶、轉角會不會突然起陣風。</li>
         </ul>
       </div>
 
       <div class="panel" style="margin-bottom:0;border-top:3px solid #34d399;">
-        <h3 style="margin:0 0 8px;color:#34d399;font-size:1.12rem;">🚗 三、交通分析（四階段均衡路網・零經驗係數）</h3>
-        <div style="font-size:0.84rem;color:#94a3b8;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
-          <strong style="color:#e2e8f0;">分析流程：</strong>容積增量 → 新增人口 (40 m²/人) → 尖峰車流 (0% TOD 保守) → 雙北 41 區實測 OD → 500m 巷道＋818 條 TDX 主幹道漸進均衡派車 (UE + THCM 號誌延滯) → 物理排隊回堵檢核
+        <h3 style="margin:0 0 8px;color:#34d399;font-size:1.12rem;">🚗 三、會不會變塞車怎麼算？</h3>
+        <div style="font-size:0.86rem;color:#cbd5e1;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
+          <strong style="color:#fff;">簡單流程：</strong>多蓋多少坪 → 多住進多少人 → 多出多少汽機車（照臺北人真實開車比例算，不偷打折）→ 順著大家平常去的區域派車上路 → 加上紅綠燈停等時間算出變慢多少
         </div>
-        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.7;">
-          <li><strong>官方旅次與 OD</strong>：《臺北市國土計畫》人均 40 m²、交通部 113 年旅次與運具調查、臺北捷運 2026/11 實測雙北 OD ＋ 內政部電信信令。</li>
-          <li><strong>真實路網基線</strong>：臺北市 818 條 TDX 實測尖峰均速、交工處《市區道路速限表(115.2.3)》、都發局 GISDB 官方路寬與 Google Routes 實測匝道接軌。</li>
-          <li><strong>正式延滯與回堵</strong>：套用運研所《THCM 2022》號誌控制延滯（含左右轉）與 CTM 物理排隊供給守恆，輸出降速幅度（km/h）與波及路段數。</li>
+        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.75;">
+          <li><strong>人數與車數照實算</strong>：依臺北市國土計畫（每人約 40 平方公尺）推估新增人口，再照交通部調查的臺北市民真實開車、騎車比例換算，<strong>不假設住戶會額外少開車</strong>。</li>
+          <li><strong>車子去哪裡有實測依據</strong>：依臺北捷運實測的雙北通勤去向與內政部電信信令，把車流派往全雙北 41 區，並從基地門口巷道匯入臺北市 818 條實測主幹道（路塞了會自動改道）。</li>
+          <li><strong>連紅綠燈與排隊都算進去</strong>：套用交通部運研所最新手冊（THCM 2022）計算紅綠燈多等幾秒、會不會排隊回堵，最後算出各路段實際降速幾公里。</li>
         </ul>
       </div>
     </div>
