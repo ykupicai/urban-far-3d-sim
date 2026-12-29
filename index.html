@@ -287,6 +287,7 @@
     <a href="#level2">層次二：旁邊 4 塊一起蓋高</a>
     <a href="#traffic-compare">交通模擬前後對比</a>
     <a href="#compare">兩種情況比一比</a>
+    <a href="#methods">分析方法與流程</a>
   </div>
 </nav>
 
@@ -675,6 +676,52 @@
           <li><strong>1. 不能只看「容積率數字」，更要看「蓋多高、蓋在哪」</strong>：#3 容積率比較低，但因為蓋到 24 樓，擋住的陽光反而是 #2 的 8.5 倍；而 #2 雖然剛好壓在 50 公尺免審查線下，但插在窄巷裡還是會在巷口吹出陣風。</li>
           <li><strong>2. 「1 棟沒事，整片一起蓋就會出事」才是設上限的真正原因</strong>：只看單一建案，多 4～6 輛車根本沒感覺；但只要旁邊 4 塊街廓跟著蓋，陰暗區和車流都會暴增 16～26 倍。</li>
           <li><strong>3. 如果為了海砂屋安全要放寬超過 2 倍，該怎麼配套？</strong>：建議不要無條件全面放寬，而是同步搭配<strong>「整個街區蓋的總量上限」</strong>、<strong>「窄巷與河邊必須退縮留空地」</strong>，讓陽光和風進得來。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- METHODS & WORKFLOW -->
+  <section id="methods">
+    <div class="sec-head">
+      <h2>研究方法與三種分析流程（日照 × 風環境 × 交通）</h2>
+      <div class="sub">所有模擬皆採官方統計、實測感測器與正式工程規範（零經驗猜測係數），並以 1,000m × 1,000m 全域 3D 尺度呈現</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+      <div class="panel" style="margin-bottom:0;border-top:3px solid #f59e0b;">
+        <h3 style="margin:0 0 8px;color:#fbbf24;font-size:1.12rem;">☀️ 一、日照分析（冬至逐時陰影模擬）</h3>
+        <div style="font-size:0.84rem;color:#94a3b8;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
+          <strong style="color:#e2e8f0;">分析流程：</strong>NLSC 全臺北 3D 建物 (1,000m) → NOAA 冬至太陽軌跡 (08:00–16:00) → 逐格射線遮蔽運算 (10m 網格) → 統計新增陰影面積與日照時數損失
+        </div>
+        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.7;">
+          <li><strong>最嚴苛檢核日</strong>：依美國 NOAA 天文公式計算臺北（北緯 25.12°）<strong>冬至（12/21）</strong>最低太陽仰角，反映全年最長陰影。</li>
+          <li><strong>實測 3D 建物</strong>：採用內政部國土測繪中心（NLSC）實測建物輪廓與樓高，並納入外圍 620m 遮蔽物，避免邊界截斷。</li>
+          <li><strong>產出指標</strong>：全區 1,000m×1,000m 地面日照時數熱圖、新增遮蔽面積（坪／m²）與最多少曬時數。</li>
+        </ul>
+      </div>
+
+      <div class="panel" style="margin-bottom:0;border-top:3px solid #38bdf8;">
+        <h3 style="margin:0 0 8px;color:#38bdf8;font-size:1.12rem;">💨 二、風環境分析（OpenFOAM 正式 CFD）</h3>
+        <div style="font-size:0.84rem;color:#94a3b8;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
+          <strong style="color:#e2e8f0;">分析流程：</strong>3D 建物群水密幾何 → OpenFOAM 計算流體力學 (AIJ 5H/15H 計算域・四主風向) → 結合氣象署臺北站歷年風玫瑰 → 換算行人高度 1.5m Lawson 舒適度
+        </div>
+        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.7;">
+          <li><strong>正式審議規範</strong>：採日本建築學會（AIJ 2008）風洞標準，設定上游 5H／下游 15H 完整計算域，實算東、東北東、南、西四個主導風向。</li>
+          <li><strong>在地氣象校準</strong>：結合中央氣象署臺北站（466920）歷年觀測風速機率分布，評估全年行人高度（1.5m）體感舒適度（Lawson A–E 級）。</li>
+          <li><strong>產出指標</strong>：核心 300m×300m 高解析行人風速比熱圖、無風區（&lt;1 m/s）佔比與巷口／河道局部陣風增幅。</li>
+        </ul>
+      </div>
+
+      <div class="panel" style="margin-bottom:0;border-top:3px solid #34d399;">
+        <h3 style="margin:0 0 8px;color:#34d399;font-size:1.12rem;">🚗 三、交通分析（四階段均衡路網・零經驗係數）</h3>
+        <div style="font-size:0.84rem;color:#94a3b8;margin-bottom:10px;padding:8px 10px;background:rgba(15,23,42,0.65);border-radius:8px;">
+          <strong style="color:#e2e8f0;">分析流程：</strong>容積增量 → 新增人口 (40 m²/人) → 尖峰車流 (0% TOD 保守) → 雙北 41 區實測 OD → 500m 巷道＋818 條 TDX 主幹道漸進均衡派車 (UE + THCM 號誌延滯) → 物理排隊回堵檢核
+        </div>
+        <ul style="margin:0;padding-left:18px;font-size:0.9rem;color:#e2e8f0;line-height:1.7;">
+          <li><strong>官方旅次與 OD</strong>：《臺北市國土計畫》人均 40 m²、交通部 113 年旅次與運具調查、臺北捷運 2026/11 實測雙北 OD ＋ 內政部電信信令。</li>
+          <li><strong>真實路網基線</strong>：臺北市 818 條 TDX 實測尖峰均速、交工處《市區道路速限表(115.2.3)》、都發局 GISDB 官方路寬與 Google Routes 實測匝道接軌。</li>
+          <li><strong>正式延滯與回堵</strong>：套用運研所《THCM 2022》號誌控制延滯（含左右轉）與 CTM 物理排隊供給守恆，輸出降速幅度（km/h）與波及路段數。</li>
         </ul>
       </div>
     </div>
